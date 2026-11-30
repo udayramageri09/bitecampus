@@ -6,6 +6,7 @@ import { env } from "./config/env.js";
 import { logger } from "./platform/logger.js";
 import { requestContext } from "./platform/request-context.js";
 import { DomainError } from "./platform/errors.js";
+import { prisma } from "./platform/db.js";
 
 export function createApp() {
   const app = express();
@@ -22,8 +23,13 @@ export function createApp() {
     res.json({ status: "ok" });
   });
 
-  app.get("/ready", (_req: Request, res: Response) => {
-    res.json({ status: "ready" });
+  app.get("/ready", async (_req: Request, res: Response) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({ status: "ready" });
+    } catch {
+      res.status(503).json({ status: "not_ready" });
+    }
   });
 
   app.use((req: Request, res: Response) => {

@@ -13,7 +13,7 @@ describe("GET /health", () => {
 });
 
 describe("GET /ready", () => {
-  it("returns 200 with no internal details (API_CONTRACTS.md §9)", async () => {
+  it("returns 200 with no internal details when the real test database is reachable (API_CONTRACTS.md §9)", async () => {
     const app = createApp();
     const res = await request(app).get("/ready");
 
