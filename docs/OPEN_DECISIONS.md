@@ -2,7 +2,7 @@
 
 This file owns the **status** of every product and engineering decision. Other documents cite decision IDs; they never restate a status differently. When a decision changes, update it here first, then update the affected documents in the same change.
 
-**Last updated:** 2026-11-17 (Phase Two, revision 2 — automatic hosteller booking)
+**Last updated:** 2026-11-30 (M1b — Prisma major version engineering decision)
 **Supersedes:** `docs/DECISIONS.md` from the V2 kit.
 
 ## Legend
@@ -147,6 +147,7 @@ The owner asked to *"start building; wherever required make a wiser assumption; 
 | P-029 | `HostelMembership(studentId, messId, status, validFrom, validTo, recordedAt)` is the source of hosteller eligibility; `recordedAt` is immutable and drives the generation limit; allocation change = end one membership and start another | ARCH | D-042 |
 | P-030 | Audit for generation: one audit event per run (counts per meal service, created/revived/voided); each booking stores `generationRunId`; per-row audit for opt-out, void and revive | ARCH | D-041 |
 | P-031 | Suspended or inactive students are excluded from new generation, and their existing coupons are **blocked at entry** (`STUDENT_NOT_ACTIVE`) rather than voided, so reinstatement needs no repair. Semantics pending Q-25 | ARCH | Q-25 |
+| P-032 | **Prisma major version: 6, not 7.** Prisma 7 requires a mandatory driver-adapter setup (`prisma.config.ts`, `@prisma/adapter-pg`, `pg`, `dotenv`, a custom generator output path, no plain `url` in `schema.prisma`). Prisma 6.19.3 keeps the classic `url = env("DATABASE_URL")` pattern used throughout this doc set, with no adapter. The `npm audit` finding in `@prisma/config`'s dependency chain (`effect`/`deepmerge-ts`, ReDoS/stack-exhaustion) was confirmed present across both majors and affects only the `prisma` CLI tool, never `@prisma/client` — so it did not drive this choice. Upgrading to Prisma 7's adapter model later is its own separate, explicitly approved change | ARCH | DB tooling (M1b) |
 
 ## 3. Deferred
 
