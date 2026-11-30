@@ -17,4 +17,4 @@ Use `docs/learning/FEATURE_WALKTHROUGH_TEMPLATE.md`. Keep each section short and
 8. One possible improvement.
 9. 3–5 interview questions with model answers hidden under a "Try first" heading.
 10. Teach-back: ask the owner to explain one part in their own words, then wait and correct.
-11. Append an entry to `docs/learning/LEARNING_LOG.md` using the template (ask before creating the file if it doesn't exist).
+11. Append an entry to `interview-prep/LEARNING_LOG.md` (gitignored — never `docs/learning/`) using the format in `docs/learning/LEARNING_LOG_TEMPLATE.md` (ask before creating the file if it doesn't exist).
