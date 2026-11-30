@@ -6,3 +6,122 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum StudentStatus {
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+enum AuditActorType {
+  USER
+  TERMINAL
+  SYSTEM
+}
+
+/// Google login identity. Entitlements belong to Student, not User (P-023) —
+/// a hosteller who never signs in still has bookings and coupons.
+model User {
+  id          String     @id @default(uuid())
+  email       String     @unique
+  googleSub   String?    @unique
+  displayName String
+  status      UserStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+
+  student   Student?
+  userRoles UserRole[]
+  sessions  Session[]
+}
+
+/// The roster anchor (D-006, P-023). userId is null until the person signs in for
+/// the first time; a hosteller's bookings/coupons exist independently of this link.
+model Student {
+  id          String        @id @default(uuid())
+  rosterRef   String        @unique
+  email       String        @unique
+  displayName String
+  userId      String?       @unique
+  status      StudentStatus @default(ACTIVE)
+  isDemo      Boolean       @default(false)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id])
+}
+
+/// Named bundle of permissions (P-002). Code checks permissions, never role names.
+model Role {
+  id  String @id @default(uuid())
+  key String @unique
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+}
+
+model Permission {
+  id  String @id @default(uuid())
+  key String @unique
+
+  rolePermissions RolePermission[]
+}
+
+model UserRole {
+  userId    String
+  roleId    String
+  grantedBy String?
+  grantedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+/// id stores the SHA-256 hash (hex) of the random session token — never the raw
+/// token itself (P-004). The raw token lives only in the HttpOnly cookie.
+model Session {
+  id         String    @id
+  userId     String
+  expiresAt  DateTime  @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  lastSeenAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+/// Append-only (DR-A1). Enforced today by a BEFORE UPDATE OR DELETE trigger added by
+/// hand to this migration (P-033) — we connect as the postgres superuser right now,
+/// which bypasses ordinary GRANT/REVOKE, so the trigger is the only real guard until
+/// a least-privilege app DB role exists (M10).
+model AuditEvent {
+  id         String         @id @default(uuid())
+  occurredAt DateTime       @default(now()) @db.Timestamptz(3)
+  actorType  AuditActorType
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  data       Json?
+  requestId  String?
+
+  @@index([entityType, entityId])
+  @@index([occurredAt])
+}
