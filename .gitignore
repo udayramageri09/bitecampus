@@ -22,6 +22,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+!.vscode/launch.json
 
 # Personal interview preparation must stay outside the project repository.
 /interview-prep/
