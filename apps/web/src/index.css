@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/* Brand tokens (D-049): orange, white, deep charcoal; system font */
+@theme {
+  --color-brand-orange: #f97316;
+  --color-brand-charcoal: #1f2426;
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  background-color: white;
+  color: var(--color-brand-charcoal);
+  font-family: var(--font-sans);
+}
