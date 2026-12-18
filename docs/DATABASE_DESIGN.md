@@ -33,8 +33,10 @@ The key design choice: entitlements belong to **`Student`**, not to the Google `
 | HostelMembership | id, studentId, messId, status(ACTIVE/SUSPENDED/ENDED), validFrom(date), validTo(date?), source(IMPORT/MANUAL), importBatchId?, recordedAt (immutable; drives DR-AB3), updatedAt | CHECK(validTo IS NULL OR validFrom ≤ validTo); **exclusion constraint**: no two overlapping ACTIVE memberships per student (`EXCLUDE USING gist (studentId WITH =, daterange(validFrom, validTo, '[]') WITH &&) WHERE (status='ACTIVE')`) |
 | RosterImportBatch | id, uploadedBy, fileHash, dryRun, rowsTotal, created, updated, ended, errors (jsonb, no PII), appliedAt? | — |
 | Role / Permission | id, key | UNIQUE(key) |
-| UserRole | userId, roleId, grantedBy, grantedAt | PK(userId, roleId) |
+| UserRole | userId, roleId, grantedBy, grantedAt | PK(userId, roleId); FK(grantedBy → User.id) ON DELETE SET NULL |
 | Session | id (random, stored hashed), userId, expiresAt, revokedAt, createdAt, lastSeenAt | INDEX(userId) |
+
+**FK delete policy (M2):** every FK to `User` is `ON DELETE RESTRICT` except `Student.userId` and `UserRole.grantedBy`, which are `SET NULL`. `User` rows are only ever soft-disabled (`UserStatus.DISABLED`) in the application, never hard-deleted — `RESTRICT` is the safe default so a future accidental `.delete()` can't silently orphan sessions or role grants. `Student.userId` and `UserRole.grantedBy` use `SET NULL` because unlinking (a student's account is removed) or losing track of who granted a role (the granter's own account is removed) are both normal, expected events, not integrity violations.
 
 ### Catalog
 | Table | Columns | Constraints |

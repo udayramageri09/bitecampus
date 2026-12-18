@@ -34,9 +34,10 @@ model User {
   status      UserStatus @default(ACTIVE)
   createdAt   DateTime   @default(now()) @db.Timestamptz(3)
 
-  student   Student?
-  userRoles UserRole[]
-  sessions  Session[]
+  student         Student?
+  userRoles       UserRole[]
+  grantedUserRoles UserRole[] @relation("UserRoleGrantedBy")
+  sessions        Session[]
 }
 
 /// The roster anchor (D-006, P-023). userId is null until the person signs in for
@@ -76,8 +77,9 @@ model UserRole {
   grantedBy String?
   grantedAt DateTime @default(now()) @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id])
-  role Role @relation(fields: [roleId], references: [id])
+  user          User  @relation(fields: [userId], references: [id])
+  role          Role  @relation(fields: [roleId], references: [id])
+  grantedByUser User? @relation("UserRoleGrantedBy", fields: [grantedBy], references: [id], onDelete: SetNull)
 
   @@id([userId, roleId])
 }
