@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "geist/css/sans.css";
+
+/* Tailwind v4 defaults `dark:` to a prefers-color-scheme media query; this re-enables
+ * the class-based toggle (DESIGN_SYSTEM.md §3: "light + dark" tokens, user-togglable). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic names generate Tailwind utilities (bg-background, text-foreground, ...)
+ * while staying swappable per theme below — the standard shadcn/Tailwind-v4 pattern. */
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+
+  --color-success: var(--success);
+  --color-pending: var(--pending);
+  --color-danger: var(--danger);
+
+  --font-sans: var(--font-geist-sans), "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+
+  --radius-card: 12px;
+  --radius-input: 10px;
+}
+
+:root {
+  /* Neutrals (DESIGN_SYSTEM.md §3): zinc scale */
+  --background: #fafafa; /* zinc-50 */
+  --card: #ffffff;
+  --border: #e4e4e7; /* zinc-200 */
+  --foreground: #18181b; /* zinc-900 */
+  --muted-foreground: #71717a; /* zinc-500 */
+
+  /* Accent — orange (D-049), only for the primary action / active state */
+  --brand: #f97316;
+  --brand-foreground: #ffffff;
+
+  /* Status — always paired with an icon + text, never colour alone */
+  --success: #10b981; /* emerald-500 */
+  --pending: #f59e0b; /* amber-500 */
+  --danger: #f43f5e; /* rose-500 */
+}
+
+.dark {
+  --background: #09090b; /* zinc-950 */
+  --card: #18181b; /* zinc-900 */
+  --border: #27272a; /* zinc-800 */
+  --foreground: #fafafa;
+  --muted-foreground: #a1a1aa; /* zinc-400 */
+
+  --brand: #f97316;
+  --brand-foreground: #09090b;
+
+  --success: #34d399; /* emerald-400, more legible on dark */
+  --pending: #fbbf24; /* amber-400 */
+  --danger: #fb7185; /* rose-400 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
