@@ -1,30 +1,31 @@
 # SESSION_HANDOFF
 
-Claude updates this at the end of each long session. Keep only the latest state; history lives in Git and `docs/learning/LEARNING_LOG.md`.
+Claude updates this at the end of each long session. Keep only the latest state; history lives in Git and `interview-prep/` (gitignored, BUILD MODE's learning material).
 
-**Date:** 2026-12-01
-**Branch:** feat/m2-auth (branched clean from `main` at `e44d1d9`, which already has M1+M1b merged via PR #1/#2/#3)
-**Current milestone:** M2 — schema + migration done and applied to both databases; application code (auth service, sessions, RBAC, routes, tests) **not started yet**. Nothing committed on this branch yet.
+**Date:** 2026-12-19
+**Branch:** feat/m2-auth (still unmerged; `main` has M1+M1b via PR #1/#2/#3)
+**Current milestone:** M2 — complete. Nothing committed on this branch yet — commit plan ready, waiting on the owner to run it.
+**Mode:** BUILD MODE active (CLAUDE.md §5a), 2026-12-18 → 2026-12-21.
 
-## Done this session
-- `prisma/schema.prisma`: added `User`, `Student` (moved up from M3 per owner's ordering fix — sign-in needs the roster check), `Role`, `Permission`, `UserRole`, `RolePermission`, `Session`, `AuditEvent` + 3 enums. Every `DateTime` uses `@db.Timestamptz(3)` (DR-T1, explicit millisecond precision).
-- Migration `20261130182901_m2_identity_and_audit` created with `--create-only`, reviewed line-by-line with the owner, then hand-edited to add: a `BEFORE UPDATE OR DELETE` trigger making `AuditEvent` append-only at the DB level (we connect as the `postgres` superuser today, which bypasses ordinary GRANT/REVOKE — see P-033), and `CHECK (email = lower(email))` on `User` and `Student`.
-- Migration **applied to both** `bitecampus_dev` and `bitecampus_test` (the latter via `node --env-file=.env.test node_modules/prisma/build/index.js migrate deploy`, since `prisma migrate deploy` has no `--env-file` flag and I never read `.env.test`'s contents directly).
-- Decisions recorded: `docs/OPEN_DECISIONS.md` P-032 (Prisma 6 over 7) and P-033 (AuditEvent append-only staged: trigger now, real least-privilege-role GRANT targeted at M10).
-- Installed `google-auth-library@11.3.4` and `cookie@2.0.2` in `apps/api` (not yet used by any code).
+## Current state
+- Auth: Google sign-in (dev stub + real verifier behind one interface), session cookies, CSRF, permission-based RBAC, an append-only audit log, a public demo-login path, and a `create-main-admin` CLI.
+- Backend follows the modular-monolith layout in `docs/ARCHITECTURE.md` §7: `config/`, `platform/`, `modules/<name>/` (each with `routes`/`controller`/`service`/`repository`/`schemas`/`types`/`index`), `cli/`. Tests split into `unit/` and `integration/`, mirroring modules.
+- Frontend: Tailwind v4 design tokens (light+dark), self-hosted Geist, shared UI primitives, three app shells under `app/`, feature pages under `features/<name>/`, a working sign-in page. Console and terminal are route-split so a student's bundle never contains them.
+- Repo hygiene added: `LICENSE` (MIT), `CONTRIBUTING.md`, `.editorconfig`, `.github/pull_request_template.md`, `.github/dependabot.yml`, `.github/workflows/codeql.yml`.
+- `docs/DESIGN_SYSTEM.md` extended with layout patterns (student app card/chip/timeline structure, breakpoints) for M5/M7/M8 to apply later — not built yet.
+- `docs/OPEN_DECISIONS.md`: P-032 (Prisma 6 over 7), P-033 (AuditEvent append-only staged), P-034 (concurrent sessions allowed, no revoke-on-relogin yet), plus the BUILD MODE deployment defaults and the day-scholar payment scope change (D-050–D-055).
+- `docs/DATABASE_DESIGN.md`: FK delete-policy convention documented (RESTRICT by default; SET NULL where unlinking is a normal event).
 
-## Verified commands (with result)
-- `npm run test` → 3/3 passing against `bitecampus_test` post-migration (still just the M1b health/ready/404 tests — no M2 tests written yet)
-- Migration apply output confirmed the correct target database by name each time (`bitecampus_dev`, then `bitecampus_test`)
+## Verified commands (with real output)
+- `npm run typecheck` → clean, both workspaces
+- `npm run lint` → clean
+- `npm run test` → 20/20 passing, 6 test files
+- `npm run build` → both workspaces build; student-path JS ≈173KB gzipped, console/terminal confirmed in separate chunks
 
-## Blockers / open questions
-- None blocking. `npm audit`: still the same 4 high-severity findings, all transitive through `prisma`'s own `@prisma/config` dependency — CLI-only, accepted (see P-032).
+## Open items (tracked, not blocking)
+- `eslint-plugin-jsx-a11y` not yet added — its latest release doesn't support ESLint 10 yet.
+- No session revocation on re-login (P-034); no test for `/auth/demo-login` returning 404 when `DEMO_MODE=false`; no client-side route guarding on `/console/*`/`/terminal` yet (low-impact while those pages are placeholders).
 
-## Next step (continuing M2, same session when resumed)
-- `GoogleTokenVerifier` interface + `RealGoogleVerifier` (google-auth-library) + `DevStubVerifier`, selected by `AUTH_DEV_STUB`; hard guard: refuse to boot if `AUTH_DEV_STUB=true` and `NODE_ENV=production`.
-- Login service (domain check → roster check → upsert User/link Student/ensure STUDENT role → create Session, hashed token).
-- CSRF via HMAC(SESSION_SECRET, sessionToken) with `crypto.timingSafeEqual` for comparison (owner's explicit requirement — not `===`).
-- `requirePermission` middleware (401 no session, 403 wrong permission), routes (`POST /auth/google`, `POST /auth/logout`, `GET /me`, `GET /auth/csrf`).
-- Seed script: full Role/Permission/RolePermission matrix from `USER_ROLES_AND_PERMISSIONS.md` §3 (9 roles, 25 permissions) + first-Main-Admin bootstrap CLI (P-017).
-- Tests: AC-AUTH-01 as a unit test (mock google-auth-library's boundary); AC-AUTH-02..05 as integration tests against `bitecampus_test` using the dev stub; RBAC 401/403 tests against the `requirePermission` middleware directly.
-- Then: `/explain-feature` walkthrough, 3 interview questions, Notion updates, COMMIT PLAN, PR description — all still owed for M2.
+## Next step
+- Owner reviews and runs the commit plan (same reply as this handoff update), pushes, opens the PR, and says "next" per BUILD MODE rule 5.
+- Then: M3 (residency — academic year, Student/Mess/HostelMembership, roster import) and M4 (catalog & automatic booking), continuing toward BUILD MODE's M2–M10 target before 2026-12-21.
