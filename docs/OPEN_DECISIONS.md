@@ -2,7 +2,7 @@
 
 This file owns the **status** of every product and engineering decision. Other documents cite decision IDs; they never restate a status differently. When a decision changes, update it here first, then update the affected documents in the same change.
 
-**Last updated:** 2026-11-30 (M1b — Prisma major version engineering decision)
+**Last updated:** 2026-12-18 (BUILD MODE kickoff — deployment/infra defaults, demo scope, day-scholar payment scope change)
 **Supersedes:** `docs/DECISIONS.md` from the V2 kit.
 
 ## Legend
@@ -26,6 +26,7 @@ This file owns the **status** of every product and engineering decision. Other d
 | P2R | Phase Two revision by the owner — automatic hosteller booking (2026-11-17, second message) |
 | BL | The owner's repository file `docs/requirements/approved-baseline.md` (seen 2026-11-17). Where it conflicts with P2/P2R, the **later explicit decision (P2/P2R) wins**, per the repository's own `AGENTS.md` rule; reconciliation in §0b |
 | ARCH | Engineering proposal by Claude |
+| BM | BUILD MODE kickoff — owner's message, 2026-12-18 |
 
 ---
 
@@ -72,8 +73,8 @@ The owner asked to *"start building; wherever required make a wiser assumption; 
 | D-007 | Domain membership never grants a staff or admin role; privileged roles are assigned explicitly | V2 |
 | D-008 | Hosteller meals are covered by prepaid hostel mess fees. Hosteller bookings carry a **₹0** amount and funding source `HOSTEL_PREPAID`, which is distinct from any online payment. **No simulated payment is involved in hosteller bookings** | P2, P2R |
 | D-009 | Simulated payment **never** creates a real pilot entitlement. Simulated checkout stays available for demonstration and for future payment-enabled user categories | P2 |
-| D-010 | No day scholars or other paid customer categories in the initial pilot without a separate approved requirement | P2 |
-| D-011 | Real online payment gateway deferred until college authorisation and business documentation exist | V2, P2 |
+| D-010 | No day scholars or other paid customer categories in the initial pilot without a separate approved requirement. **Day scholars specifically now have that approved requirement — see D-055** | P2 |
+| D-011 | Real online payment gateway deferred until college authorisation and business documentation exist. **Razorpay TEST MODE (sandbox, no real money) for day scholars is explicitly not "real" for this rule — see D-055** | V2, P2 |
 | D-012 | List prices: Breakfast ₹45, Lunch ₹70, Dinner ₹70 (shown for information; hostellers pay ₹0) | V2, V3 |
 | D-013 | Service windows: Breakfast 07:00–09:30; Lunch 13:00–15:30; Snacks 16:30–17:30; Dinner 19:30–21:30 | V3, P2 (supersedes V2 lunch 13:00–14:30 and dinner 19:00–21:30) |
 | D-014 | Meal cutoffs: Breakfast — previous day 19:00; Lunch and Dinner — same day 10:00. Under automatic booking, the cutoff is the **opt-out cutoff** (and the demo paid-booking cutoff) | V2, V3, P2R |
@@ -106,12 +107,18 @@ The owner asked to *"start building; wherever required make a wiser assumption; 
 | D-041 | Automatic booking maintains an audit trail | P2R |
 | D-042 | Automatic booking handles students joining, leaving, changing hostel allocation, and inactive or suspended accounts | P2R |
 | D-043 | Role model from the baseline: Student/Diner, Main Admin, Hostel Director (permission), Meal Admin, Inventory Admin, Counter Staff, Staff Manager, Guest, Recruiter (`USER_ROLES_AND_PERMISSIONS.md`). Supersedes P-001/P-003; resolves Q-03, Q-21 | BL |
-| D-044 | Paid diner coupons (including outsiders), with simulated payment, and refunds (Meal Admin after Hostel Director approval, hostel-management-caused only, audited) are **kept as requirements and deferred to V1.1**. They stay separate from prepaid hostel access and guest coupons in authorisation, persistence, reporting and audit | BL, P2 |
+| D-044 | Paid diner coupons (including outsiders), with simulated payment, and refunds (Meal Admin after Hostel Director approval, hostel-management-caused only, audited) are **kept as requirements and deferred to V1.1**. They stay separate from prepaid hostel access and guest coupons in authorisation, persistence, reporting and audit. **Day scholars are the one exception — moved to V1 by D-055.** Outsiders, refunds, and everyone else here stay deferred to V1.1 exactly as written | BL, P2 |
 | D-045 | Hostel entitlement follows the academic year: Main Admin configures academic-year dates and hostel meal rules; memberships use those dates; entitlement renews with the yearly roster update. No invented meal quota | BL |
 | D-046 | Meal Admin may reopen a specific window (opt-out window, demo/paid booking window); every reopen is scoped to one meal service, needs a reason and is audited | BL |
 | D-047 | Booking capacity is unlimited in V1 | BL |
 | D-048 | Recruiter demo: isolated demo environment, synthetic data, no real emails or payments, no destructive admin actions, data reset and access expiry after 7 days. Approval flow and exposed screens are decided during demo setup (Q-16) | BL |
 | D-049 | Brand: orange, white and deep charcoal; original simple food mark; system font; responsive, accessible, reduced motion | BL |
+| D-050 | **Hosting & infra:** Render free web service serves the API and the built web app from one origin (no separate static host); Neon Postgres (pooled `DATABASE_URL` for the app, separate `DIRECT_URL` for migrations); GitHub Actions for CI; no Docker for V1 (deploy from source) | BM |
+| D-051 | **Scheduled jobs:** the hourly automatic-booking run uses the in-process scheduler (`ARCHITECTURE.md` §8) **and** a GitHub Actions scheduled call to a token-protected trigger endpoint, belt-and-suspenders against a free-tier host sleeping; the entry-time safety net (P-028) remains the final fallback either way | BM |
+| D-052 | The deployed V1 environment is a **public demo**: `DEMO_MODE=true`, synthetic data only, the biometric simulator clearly labelled, demo-login buttons for synthetic accounts only. Built and deployed **without prior BMSCE approval**; shown to BMSCE management only after V1 is complete | BM |
+| D-053 | `ALLOWED_EMAIL_DOMAINS=bmsce.ac.in` (confirmed for the demo). Resolves Q-01 | BM |
+| D-054 | Opt-out (D-038) is enabled **only in the demo seed data**, never as a platform-wide default in V1 | BM |
+| D-055 | **Scope change — overrides D-010 and the paid-diner part of D-044, for day scholars only.** Day scholars buy single meal coupons in V1 via **Razorpay TEST MODE** (sandbox, no real money) — not deferred to V1.1. Full payment design to be supplied by the owner before M9. Refunds, and paid access for outsiders/other categories, stay deferred to V1.1 exactly as D-044 says | BM |
 
 ## 2. Proposed — pending validation
 
@@ -147,6 +154,7 @@ The owner asked to *"start building; wherever required make a wiser assumption; 
 | P-029 | `HostelMembership(studentId, messId, status, validFrom, validTo, recordedAt)` is the source of hosteller eligibility; `recordedAt` is immutable and drives the generation limit; allocation change = end one membership and start another | ARCH | D-042 |
 | P-030 | Audit for generation: one audit event per run (counts per meal service, created/revived/voided); each booking stores `generationRunId`; per-row audit for opt-out, void and revive | ARCH | D-041 |
 | P-031 | Suspended or inactive students are excluded from new generation, and their existing coupons are **blocked at entry** (`STUDENT_NOT_ACTIVE`) rather than voided, so reinstatement needs no repair. Semantics pending Q-25 | ARCH | Q-25 |
+| P-034 | **Concurrent sessions are allowed; re-login does not revoke other sessions.** Matches "rotated on sign-in" (a fresh token every time) but not "sign out everywhere." Flagged by security review as a real but low-severity gap (a stolen cookie stays valid after the legitimate owner re-logs in). Deferred until a session-management UI exists to let a user/admin revoke other sessions deliberately, rather than guessing at an auto-revoke policy now | ARCH | Session management (future) |
 | P-033 | **AuditEvent append-only enforcement, staged.** We currently connect as the `postgres` superuser, which bypasses privileges entirely, and even a non-superuser role that creates the table would own it (ownership bypasses GRANT/REVOKE in Postgres). So M2 adds a `BEFORE UPDATE OR DELETE` trigger on `AuditEvent` that raises an exception — append-only at the database level today, regardless of role. Pilot must still introduce a least-privilege app DB role separate from the migration role; then add the `INSERT`/`SELECT`-only grant on `AuditEvent` (`DATABASE_DESIGN.md` §5) on top of the trigger. Target: M10 | ARCH | DB hardening (M10) |
 | P-032 | **Prisma major version: 6, not 7.** Prisma 7 requires a mandatory driver-adapter setup (`prisma.config.ts`, `@prisma/adapter-pg`, `pg`, `dotenv`, a custom generator output path, no plain `url` in `schema.prisma`). Prisma 6.19.3 keeps the classic `url = env("DATABASE_URL")` pattern used throughout this doc set, with no adapter. The `npm audit` finding in `@prisma/config`'s dependency chain (`effect`/`deepmerge-ts`, ReDoS/stack-exhaustion) was confirmed present across both majors and affects only the `prisma` CLI tool, never `@prisma/client` — so it did not drive this choice. Upgrading to Prisma 7's adapter model later is its own separate, explicitly approved change | ARCH | DB tooling (M1b) |
 
@@ -174,7 +182,6 @@ The owner asked to *"start building; wherever required make a wiser assumption; 
 
 | ID | Question | Why it matters | Safe default until decided |
 |---|---|---|---|
-| Q-01 | Exact allowed college email domain(s) | Sign-in eligibility | Configured `ALLOWED_EMAIL_DOMAINS`; sign-in denied if empty |
 | Q-02 | Roster source, file format, refresh cadence, data owner, college authorisation | Membership, therefore automatic booking | Synthetic roster only; no real data |
 | Q-04 | Who may assign each role (e.g. can a Main Admin create another Main Admin?); who approves complimentary event coupons (V1.1) | Privilege escalation | Main Admin assigns all roles (USER_ROLES_AND_PERMISSIONS §3); first Main Admin via P-017 |
 | Q-06 | **Opt-out policy**: is opt-out allowed at all? For which meals? Can an opt-out be undone before the cutoff? Limits per week? Multi-day absence (leave) opt-outs? | D-038 enablement | Mechanism built; `optOutEnabled = false` for every slot; no undo; no multi-day opt-out |
@@ -207,6 +214,7 @@ The owner asked to *"start building; wherever required make a wiser assumption; 
 | Q-11 | How is the biometric simulator used in the live pilot? | D-039 — it isn't; disabled in the pilot environment |
 | Q-03 | Meaning of the "Hostel" role | D-043 — Main Admin owns roster and memberships |
 | Q-21 | Is "Staff" a distinct role? | D-043 — no; baseline roles only |
+| Q-01 | Exact allowed college email domain(s) | D-053 — `ALLOWED_EMAIL_DOMAINS=bmsce.ac.in`, confirmed for the demo |
 
 ## 6. Superseded values (kept for traceability)
 
