@@ -30,6 +30,19 @@ const envSchema = z.object({
   AUTH_DEV_STUB: z.coerce.boolean().default(false),
   // Public-demo mode (D-052) — may legitimately be true in the deployed demo, unlike AUTH_DEV_STUB.
   DEMO_MODE: z.coerce.boolean().default(false),
+
+  // General per-IP rate limit applied to every route except /health and /ready
+  // (platform/rate-limit.ts). Generous on purpose — specific routes (login today;
+  // terminal QR refresh, redemption later) layer their own stricter limiter on top.
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+
+  // How many reverse-proxy hops to trust for the client IP (Express's `trust proxy`).
+  // 0 locally (no proxy — trust the raw socket address). Render sits in front of the
+  // app as one hop, so this must be 1 there, or X-Forwarded-For becomes spoofable
+  // and the rate limiter/IP-based logic would key off the proxy's own address instead
+  // of the real client's.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;

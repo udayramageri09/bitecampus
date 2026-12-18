@@ -8,10 +8,15 @@ import { logger } from "./platform/logger.js";
 import { requestContext } from "./platform/request-context.js";
 import { DomainError } from "./platform/errors.js";
 import { prisma } from "./platform/db.js";
+import { generalRateLimit } from "./platform/rate-limit.js";
 import { identityRouter } from "./modules/identity/index.js";
 
 export function createApp() {
   const app = express();
+
+  // Must be set before anything reads req.ip (the rate limiter does). 0 locally; 1 in
+  // front of Render's single reverse-proxy hop — see env.ts's TRUST_PROXY_HOPS comment.
+  app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
   app.use(helmet());
   // credentials: true is required for the session cookie to be usable at all from
@@ -47,6 +52,10 @@ export function createApp() {
       res.status(503).json({ status: "not_ready" });
     }
   });
+
+  // After /health and /ready (they've already responded by here, so infra probes are
+  // never rate-limited) and before every other route, present and future.
+  app.use(generalRateLimit);
 
   app.use(identityRouter);
 

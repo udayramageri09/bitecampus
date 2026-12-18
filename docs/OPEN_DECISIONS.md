@@ -205,6 +205,7 @@ The owner asked to *"start building; wherever required make a wiser assumption; 
 | Q-26 | Exit date semantics: is a membership's `validTo` date inclusive (the student eats all meals that day)? | Leaving students | Inclusive |
 | Q-28 | Guest coupon QR (V1.1): BL says guests present a QR at the counter, and the email may embed the QR or link to it. Keep that model for guests, or move guests to the entrance-QR model too? | V1.1 guest design | Decide when V1.1 starts |
 | Q-27 | Mess closure periods (vacations, exam breaks): bulk voiding by date range, or a calendar of non-operating days? | Generation | Meal Admin voids individual services; no calendar |
+| Q-29 | `API_CONTRACTS.md` documents routes under `/api/v1` (P-014), but every route built so far mounts at root (`/auth/google`, `/me`, ...). Add the real prefix now, or formally drop it from the contract? | API shape, consistent with the deployed single-origin service (D-050) | Keep mounting at root; no route renames without a separate, dedicated change touching app.ts, the web client, the dev proxy, and every existing test URL together |
 
 ## 5. Resolved questions
 

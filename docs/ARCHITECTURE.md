@@ -52,6 +52,7 @@ Dependency direction: `booking → residency, catalog, coupons`; `entry → rede
 - Routes are thin; services hold rules; Prisma calls stay inside module repositories or services.
 - One error class hierarchy (`DomainError` with a code) mapped to the envelope in `API_CONTRACTS.md`.
 - Services take injected `Clock`, `Random`, `PaymentProvider`, `BiometricVerifier` and `GateController` (NFR-13, NFR-18).
+- **Rate limiting layers, never fights.** `platform/rate-limit.ts`'s `generalRateLimit` is mounted once, globally, after `/health`/`/ready` and before every other route (present and future) — generous (`RATE_LIMIT_MAX`/`RATE_LIMIT_WINDOW_MS`, config-driven), so no route is ever unrate-limited by omission. A route with its own tighter need (today: `authRateLimit` on the login routes; later: terminal QR refresh every ~15s, redemption at meal-rush volume) adds its own `express-rate-limit` instance as additional route-specific middleware — each limiter tracks an independent counter, so the general one and a route-specific one never conflict, whichever is hit first just responds `429` first.
 
 ## 5. Integration boundaries (replaceable)
 ```ts
